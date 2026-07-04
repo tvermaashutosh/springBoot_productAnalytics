@@ -1,5 +1,6 @@
 package com.example.productAnalytics.config;
 
+import com.example.productAnalytics.dto.HeartbeatEvent;
 import com.example.productAnalytics.dto.ViewEvent;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -123,6 +124,58 @@ public class KafkaConfig {
         factory.setBatchListener(false);
         factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL);
         factory.setCommonErrorHandler(new org.springframework.kafka.listener.DefaultErrorHandler((record, e) -> log.error("Error consuming 1 record: {}, {}", record, e.toString())));
+
+        return factory;
+    }
+
+    // ---- Heartbeat pipeline (separate topic + consumer group; keeps Aiven broker awake) ----
+
+    @Bean
+    public ProducerFactory<String, HeartbeatEvent> heartbeatProducerFactory() {
+        String prefix = "spring.kafka.producer.";
+        Map<String, Object> configs = new HashMap<>(commonConfigs);
+
+        set(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, prefix, configs, env);
+        set(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, prefix, configs, env);
+
+        configs.put(ProducerConfig.ACKS_CONFIG, "all");
+        configs.put(ProducerConfig.RETRIES_CONFIG, 3);
+        configs.put(ProducerConfig.LINGER_MS_CONFIG, 1);
+
+        return new DefaultKafkaProducerFactory<>(configs);
+    }
+
+    @Bean
+    public KafkaTemplate<String, HeartbeatEvent> heartbeatKafkaTemplate() {
+        return new KafkaTemplate<>(heartbeatProducerFactory());
+    }
+
+    @Bean
+    public ConsumerFactory<String, HeartbeatEvent> heartbeatConsumerFactory() {
+        String prefix = "spring.kafka.consumer.";
+        Map<String, Object> configs = new HashMap<>(commonConfigs);
+
+        set(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, prefix, configs, env);
+        set(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, prefix, configs, env);
+        set(JsonDeserializer.TRUSTED_PACKAGES, prefix, configs, env);
+
+        configs.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
+        configs.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 10);
+        configs.put(ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG, 300000);
+        configs.put(ConsumerConfig.SESSION_TIMEOUT_MS_CONFIG, 30000);
+        configs.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+
+        return new DefaultKafkaConsumerFactory<>(configs);
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, HeartbeatEvent> heartbeatKafkaListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, HeartbeatEvent> factory = new ConcurrentKafkaListenerContainerFactory<>();
+
+        factory.setConsumerFactory(heartbeatConsumerFactory());
+        factory.setBatchListener(false);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.MANUAL);
+        factory.setCommonErrorHandler(new org.springframework.kafka.listener.DefaultErrorHandler((record, e) -> log.error("Error consuming 1 heartbeat record: {}, {}", record, e.toString())));
 
         return factory;
     }
