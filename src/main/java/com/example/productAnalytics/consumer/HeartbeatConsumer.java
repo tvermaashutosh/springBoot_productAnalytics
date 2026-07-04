@@ -15,7 +15,7 @@ public class HeartbeatConsumer {
     private final HeartbeatCorrelator correlator;
 
     @KafkaListener(
-            topics = "${spring.kafka.topic.heartbeat}",
+            topics = "${spring.kafka.topic}",
             groupId = "${spring.kafka.consumer.heartbeat.group.id}",
             containerFactory = "heartbeatKafkaListenerContainerFactory",
             concurrency = "1"
