@@ -31,6 +31,13 @@ public class KafkaConsumer {
                         @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
                         @Header(KafkaHeaders.OFFSET) long offset,
                         Acknowledgment ack) {
+        // Shared topic: only view events are ours; ack (advance offset) and skip the rest
+        // (e.g. heartbeat events) so we never write a row with a null productId/userIp.
+        if (!ViewEvent.class.getSimpleName().equals(viewEvent.getClazz())) {
+            ack.acknowledge();
+            return;
+        }
+
         ProductView productView = productViewRepository
                 .findByProductIdAndUserIp(viewEvent.getProductId(), viewEvent.getUserIp())
                 .map(existingProductView -> {

@@ -15,7 +15,7 @@ public class HeartbeatProducer {
     private final String topic;
 
     public HeartbeatProducer(KafkaTemplate<String, HeartbeatEvent> kafkaTemplate,
-                             @Value("${spring.kafka.topic.heartbeat}") String topic) {
+                             @Value("${spring.kafka.topic}") String topic) {
         this.kafkaTemplate = kafkaTemplate;
         this.topic = topic;
     }

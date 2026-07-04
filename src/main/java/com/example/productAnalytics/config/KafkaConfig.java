@@ -106,6 +106,11 @@ public class KafkaConfig {
         set(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, prefix, configs, env);
         set(JsonDeserializer.TRUSTED_PACKAGES, prefix, configs, env);
 
+        // Shared topic: ignore the producer's type header and always deserialize into this
+        // consumer's own type; the listener then discriminates on the event's `clazz` field.
+        configs.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+        configs.put(JsonDeserializer.VALUE_DEFAULT_TYPE, ViewEvent.class.getName());
+
         configs.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         configs.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 10);
         configs.put(ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG, 300000);
@@ -128,7 +133,7 @@ public class KafkaConfig {
         return factory;
     }
 
-    // ---- Heartbeat pipeline (separate topic + consumer group; keeps Aiven broker awake) ----
+    // ---- Heartbeat pipeline (shared topic, separate consumer group; keeps Aiven broker awake) ----
 
     @Bean
     public ProducerFactory<String, HeartbeatEvent> heartbeatProducerFactory() {
@@ -158,6 +163,11 @@ public class KafkaConfig {
         set(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, prefix, configs, env);
         set(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, prefix, configs, env);
         set(JsonDeserializer.TRUSTED_PACKAGES, prefix, configs, env);
+
+        // Shared topic: ignore the producer's type header and always deserialize into this
+        // consumer's own type; the listener then discriminates on the event's `clazz` field.
+        configs.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+        configs.put(JsonDeserializer.VALUE_DEFAULT_TYPE, HeartbeatEvent.class.getName());
 
         configs.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
         configs.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 10);
