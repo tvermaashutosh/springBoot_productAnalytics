@@ -91,7 +91,7 @@ public class AnalyticsService {
         CompletableFuture<Void> recentF = recentCache.put(
                 productId,
                 cur -> {
-                    int c = (cur == null) ? 0 : (Integer) cur;
+                    int c = (cur == null) ? 0 : ((Number) cur).intValue();
                     return c + 1;
                 },
                 dbWrite
@@ -101,7 +101,7 @@ public class AnalyticsService {
         CompletableFuture<Void> frequentF = frequentCache.put(
                 productId,
                 cur -> {
-                    int c = (cur == null) ? 0 : (Integer) cur;
+                    int c = (cur == null) ? 0 : ((Number) cur).intValue();
                     return c + 1;
                 },
                 () -> CompletableFuture.completedFuture(null)
