@@ -1,6 +1,7 @@
 package com.example.productAnalytics.consumer;
 
 import com.example.productAnalytics.dto.HeartbeatEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -9,7 +10,9 @@ import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class HeartbeatConsumer {
+    private final HeartbeatCorrelator correlator;
 
     @KafkaListener(
             topics = "${spring.kafka.topic.heartbeat}",
@@ -20,5 +23,6 @@ public class HeartbeatConsumer {
     public void consume(@Payload HeartbeatEvent event, Acknowledgment ack) {
         ack.acknowledge();
         log.info("Consumed 1 heartbeat record, lastModified: {}", event.getLastModified());
+        correlator.complete(event.getCorrelationId());
     }
 }

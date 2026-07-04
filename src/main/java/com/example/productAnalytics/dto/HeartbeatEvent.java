@@ -8,9 +8,11 @@ import lombok.NoArgsConstructor;
 public class HeartbeatEvent {
     String clazz;
     String lastModified;
+    String correlationId;
 
-    public HeartbeatEvent(String lastModified) {
+    public HeartbeatEvent(String lastModified, String correlationId) {
         this.clazz = getClass().getSimpleName();
         this.lastModified = lastModified;
+        this.correlationId = correlationId;
     }
 }
