@@ -51,6 +51,9 @@ public class HeartbeatService {
                     return h;
                 });
 
+        // Force a field change so Hibernate marks the entity dirty and issues an UPDATE;
+        // @UpdateTimestamp only refreshes last_modified when a real UPDATE is emitted.
+        heartbeat.setLastModified(LocalDateTime.now());
         LocalDateTime lastModified = heartbeatRepository.save(heartbeat).getLastModified();
 
         Map<String, Object> result = new LinkedHashMap<>();
